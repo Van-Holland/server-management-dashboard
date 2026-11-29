@@ -2,7 +2,6 @@ import { HEATING, SCHEDULE_POINTS, SCHEDULE_START_TARGET, TEMP_MAX, TEMP_MIN } f
 import { callService, getHistory, getStates, haConfigured, totalAt, type HaState } from "@/lib/ha"
 import { dayKey } from "@/lib/huis-history"
 import { loadHistory } from "@/lib/huis-history"
-import { applyPlan, emptyPlan, parsePlan, type PlanChange } from "@/lib/huis-plan"
 import { activePeriod, readTariffs } from "@/lib/tariffs"
 import { demoExperiments, readExperiments } from "@/lib/experiments"
 import {
@@ -16,7 +15,6 @@ import {
   type EnergyState,
   type HeatingState,
   type HuisSnapshot,
-  type PlanState,
 } from "@/lib/huis-types"
 
 /**
@@ -194,7 +192,7 @@ async function buildCosts(now: Date, energy: EnergyState | null, ids: MeterIds, 
 
 // ---------- demo data ----------
 
-type DemoState = { target: number | null; hvac: "auto" | "heat" | "off"; away: AwayMode; until: string | null; plan: PlanState }
+type DemoState = { target: number | null; hvac: "auto" | "heat" | "off"; away: AwayMode; until: string | null }
 const g = globalThis as unknown as { __huisDemo?: DemoState }
 function demoState(): DemoState {
   return (g.__huisDemo ??= {
@@ -202,7 +200,6 @@ function demoState(): DemoState {
     hvac: "auto",
     away: "Thuis",
     until: null,
-    plan: { ...emptyPlan, available: true, dayTemp: 21, nightTemp: 16, dayStart: "06:00", eveningStart: "17:00", nightStart: "22:00", testOn: true, testSeries: [12, 14, 16, 18], testStep: 5 },
   })
 }
 
@@ -311,7 +308,6 @@ async function demoSnapshot(now: Date): Promise<HuisSnapshot> {
     yesterday: demoHistory.yesterday,
     days: demoHistory.days,
     outsideNow: demoHistory.today.outside[demoHistory.today.outside.length - 1]?.t ?? null,
-    plan: demo.plan,
     energy,
     costs,
     experiments: demoExperiments(),
@@ -325,7 +321,7 @@ export async function getHuisSnapshot(): Promise<HuisSnapshot> {
   const now = new Date()
   if (demoMode()) return demoSnapshot(now)
   const empty: DayDetail = { points: [], boiler: [], outside: [], nowMin: minuteOfDay(now) }
-  const bare = { yesterday: null, days: [] as DayStat[], outsideNow: null, plan: emptyPlan }
+  const bare = { yesterday: null, days: [] as DayStat[], outsideNow: null }
   if (!haConfigured()) {
     return { source: "unconfigured", message: "Home Assistant is not connected yet: HA_URL and HA_TOKEN are missing from the server's .env.", nowIso: now.toISOString(), heating: null, day: empty, ...bare, energy: null, costs: { state: "no-tariff" }, experiments: [], gasPerM3: null }
   }
@@ -348,7 +344,6 @@ export async function getHuisSnapshot(): Promise<HuisSnapshot> {
       yesterday: history?.yesterday ?? null,
       days: history?.days ?? [],
       outsideNow: history?.outsideNow ?? null,
-      plan: parsePlan(states),
       energy: built.energy,
       costs,
       experiments,
@@ -417,20 +412,4 @@ export async function backToProgram(): Promise<void> {
     return
   }
   await callService("climate", "set_hvac_mode", { entity_id: HEATING.climate, hvac_mode: "auto" })
-}
-
-export async function setPlan(change: PlanChange): Promise<void> {
-  if (demoMode()) {
-    const plan = demoState().plan
-    Object.assign(plan, change)
-    if (change.testSeries) plan.testStep = 0
-    return
-  }
-  await applyPlan(change)
-}
-
-/** The plan as it is right now, for checking a change against. */
-export async function currentPlan(): Promise<PlanState> {
-  if (demoMode()) return demoState().plan
-  return parsePlan(await getStates())
 }

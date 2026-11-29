@@ -2,27 +2,26 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, CalendarDays, ChevronRight, CircleAlert, FlaskConical, Menu, SlidersHorizontal, Thermometer, TrendingUp, Zap } from "lucide-react"
+import { ArrowLeft, CalendarDays, ChevronRight, CircleAlert, FlaskConical, Menu, Thermometer, TrendingUp, Zap } from "lucide-react"
 import { ACCENT, ACCENT_CONTAINER, ACCENT_CONTAINER_ON, focusRing, m3Vars } from "@/components/huis-shared"
 import { EnergyScreen } from "@/components/huis-energy"
 import { ExperimentsScreen } from "@/components/huis-experiments"
 import { NowScreen } from "@/components/huis-now"
-import { PlanTab } from "@/components/huis-plan"
 import { DaysScreen } from "@/components/huis-days"
 import { WeekTab } from "@/components/huis-week"
 import type { HuisSnapshot } from "@/lib/huis-types"
 
 /**
  * The Heating and energy page, phone first (redesigned 2026-11-29, Material 3 dark): an app bar, one screen at a time and a bottom
- * navigation with four places: Now, Today, Energy and More (Experiments, Week, Plan). It asks /api/huis every 10 seconds.
+ * navigation with four places: Now, Today, Energy and More (Experiments, Week). It asks /api/huis every 10 seconds.
  * The look comes from theme variables set on the wrapper (m3Vars), so the older tabs inside More follow it without being rewritten.
  */
 
 type Screen = "now" | "today" | "energy" | "more"
-type Sub = "experiments" | "week" | "plan"
+type Sub = "experiments" | "week"
 const SCREENS: Screen[] = ["now", "today", "energy", "more"]
-const SUBS: Sub[] = ["experiments", "week", "plan"]
-const TITLES: Record<Screen | Sub, string> = { now: "Heating", today: "Today", energy: "Energy", more: "More", experiments: "Experiments", week: "Week", plan: "Plan" }
+const SUBS: Sub[] = ["experiments", "week"]
+const TITLES: Record<Screen | Sub, string> = { now: "Heating", today: "Today", energy: "Energy", more: "More", experiments: "Experiments", week: "Week" }
 
 const NAV: { id: Screen; label: string; Icon: typeof Thermometer }[] = [
   { id: "now", label: "Now", Icon: Thermometer },
@@ -34,7 +33,6 @@ const NAV: { id: Screen; label: string; Icon: typeof Thermometer }[] = [
 const MORE_ROWS: { id: Sub; label: string; hint: string; Icon: typeof Thermometer }[] = [
   { id: "experiments", label: "Experiments", hint: "Compare setups on gas and cost", Icon: FlaskConical },
   { id: "week", label: "Week", hint: "Boiler time and score per day", Icon: CalendarDays },
-  { id: "plan", label: "Plan", hint: "Day and night temperatures", Icon: SlidersHorizontal },
 ]
 
 export function HuisView({ initial }: { initial: HuisSnapshot }) {
@@ -142,9 +140,6 @@ export function HuisView({ initial }: { initial: HuisSnapshot }) {
               {screen === "more" && sub === "experiments" ? <div className="lg:max-w-3xl"><ExperimentsScreen snapshot={snapshot} refresh={refresh} /></div> : null}
               {screen === "more" && sub === "week" ? (
                 <section className="rounded-[28px] bg-card p-4 lg:max-w-3xl lg:p-6"><WeekTab days={snapshot.days} /></section>
-              ) : null}
-              {screen === "more" && sub === "plan" ? (
-                <section className="rounded-[28px] bg-card p-4 lg:max-w-3xl lg:p-6"><PlanTab plan={snapshot.plan} refresh={refresh} /></section>
               ) : null}
             </>
           ) : null}

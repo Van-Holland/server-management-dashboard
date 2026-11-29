@@ -29,7 +29,7 @@ export function shortDate(date: string, weekday = true) {
 
 /**
  * Material 3 look for the Heating page (2026-11-29): dark, tonal surfaces, one orange accent. The page wrapper sets these theme variables
- * for everything inside it, so the older tabs (Week, Night test, Plan) pick the look up without being rewritten.
+ * for everything inside it, so the older tabs (Week) pick the look up without being rewritten.
  */
 export const m3Vars = {
   "--background": "#141311",

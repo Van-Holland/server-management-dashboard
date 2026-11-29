@@ -63,21 +63,6 @@ export type DayStat = {
 
 export const DEGREE_DAY_BASE = 18
 
-/** The plan the Home Assistant rules follow, kept in helpers on the Home Assistant side. */
-export type PlanState = {
-  /** False until the helpers are installed in Home Assistant. */
-  available: boolean
-  dayTemp: number | null
-  nightTemp: number | null
-  /** "HH:MM" */
-  dayStart: string | null
-  eveningStart: string | null
-  nightStart: string | null
-  testOn: boolean
-  testSeries: number[]
-  testStep: number
-}
-
 export type EnergyState = {
   powerW: number | null
   powerSeries: { min: number; w: number }[]
@@ -124,7 +109,6 @@ export type HuisSnapshot = {
   /** Oldest first; the last one is today (partial). */
   days: DayStat[]
   outsideNow: number | null
-  plan: PlanState
   energy: EnergyState | null
   costs: CostState
   experiments: Experiment[]
