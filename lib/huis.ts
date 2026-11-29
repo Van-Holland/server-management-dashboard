@@ -404,7 +404,11 @@ export async function setTemperature(temperature: number): Promise<void> {
   await callService("climate", "set_temperature", { entity_id: HEATING.climate, temperature })
 }
 
-/** Hands the thermostat back to its clock program (drops a hand-set number). */
+/**
+ * Hands the thermostat back to its clock program (drops a hand-set number).
+ * Not `set_preset_mode`: while the thermostat is already in auto, the Remeha integration only re-activates the program and leaves a
+ * temporary override in place (found 2026-11-29: the button did nothing). `set_hvac_mode auto` sends the "schedule" call, which clears it.
+ */
 export async function backToProgram(): Promise<void> {
   if (demoMode()) {
     const d = demoState()
@@ -412,7 +416,7 @@ export async function backToProgram(): Promise<void> {
     d.hvac = "auto"
     return
   }
-  await callService("climate", "set_preset_mode", { entity_id: HEATING.climate, preset_mode: "clock_program_1" })
+  await callService("climate", "set_hvac_mode", { entity_id: HEATING.climate, hvac_mode: "auto" })
 }
 
 export async function setPlan(change: PlanChange): Promise<void> {
