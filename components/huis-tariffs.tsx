@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { CircleAlert, Plus, Trash2 } from "lucide-react"
+import { ACCENT, ACCENT_ON, focusRing, pill } from "@/components/huis-shared"
 import type { TariffPeriod } from "@/lib/huis-types"
 
 /**
@@ -12,8 +13,7 @@ import type { TariffPeriod } from "@/lib/huis-types"
 
 type Row = { from: string; electricityPerKwh: string; gasPerM3: string; fixedPerMonth: string; note: string }
 
-const focusRing = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-const input = `mt-1 block w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-foreground ${focusRing}`
+const input = `mt-1 block w-full rounded-xl border border-[#4A4642] bg-background px-3 py-2.5 text-sm text-foreground ${focusRing}`
 
 const toRow = (p: TariffPeriod): Row => ({ from: p.from, electricityPerKwh: String(p.electricityPerKwh), gasPerM3: String(p.gasPerM3), fixedPerMonth: String(p.fixedPerMonth), note: p.note ?? "" })
 
@@ -58,7 +58,7 @@ export function HuisTariffs({ initial }: { initial: TariffPeriod[] }) {
       {rows.length === 0 ? <p className="text-sm text-muted-foreground">No prices yet. Add the first period.</p> : null}
 
       {rows.map((row, index) => (
-        <section key={index} className="rounded-2xl border border-border bg-card p-4 sm:p-5" aria-label={`Price period ${index + 1}`}>
+        <section key={index} className="rounded-[28px] bg-card p-4 sm:p-5" aria-label={`Price period ${index + 1}`}>
           <div className="grid gap-3 sm:grid-cols-4">
             <label className="text-xs text-muted-foreground">
               Valid from
@@ -89,7 +89,7 @@ export function HuisTariffs({ initial }: { initial: TariffPeriod[] }) {
                 setRows((all) => all.filter((_, i) => i !== index))
               }}
               aria-label={`Remove period ${index + 1}`}
-              className={`flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${focusRing}`}
+              className={`flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground ${focusRing}`}
             >
               <Trash2 className="size-4" aria-hidden="true" />
             </button>
@@ -104,7 +104,7 @@ export function HuisTariffs({ initial }: { initial: TariffPeriod[] }) {
             setSaved(false)
             setRows((all) => [...all, { from: "", electricityPerKwh: "", gasPerM3: "", fixedPerMonth: "", note: "" }])
           }}
-          className={`inline-flex items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-sm text-foreground transition-colors hover:bg-secondary ${focusRing}`}
+          className={`inline-flex h-10 items-center gap-1.5 rounded-full border border-[#4A4642] px-4 text-sm text-foreground transition-colors hover:bg-secondary ${focusRing}`}
         >
           <Plus className="size-4" aria-hidden="true" />
           Add a period
@@ -113,21 +113,22 @@ export function HuisTariffs({ initial }: { initial: TariffPeriod[] }) {
           type="button"
           onClick={save}
           disabled={busy}
-          className={`rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50 ${focusRing}`}
+          className={`${pill} ${focusRing}`}
+          style={{ background: ACCENT, color: ACCENT_ON }}
         >
           {busy ? "Saving…" : "Save"}
         </button>
-        {saved ? <span className="text-sm text-usage-low">Saved</span> : null}
+        {saved ? <span className="text-sm" style={{ color: ACCENT }}>Saved</span> : null}
       </div>
 
       {error ? (
-        <p role="alert" className="flex items-center gap-2 text-sm text-destructive">
+        <p role="alert" className="flex items-center gap-2 text-sm text-red-300">
           <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
           {error}
         </p>
       ) : null}
 
-      <div className="rounded-2xl border border-border p-4 text-sm text-muted-foreground sm:p-5">
+      <div className="rounded-[20px] bg-card p-4 text-sm text-muted-foreground sm:p-5">
         <p className="font-medium text-foreground">How to fill it in</p>
         <ul className="mt-2 list-disc space-y-1 pl-5">
           <li>Use the prices that include VAT and energy tax (the &ldquo;all-in&rdquo; price per kWh and per m³ on your contract).</li>

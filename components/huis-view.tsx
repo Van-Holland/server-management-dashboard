@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, CalendarDays, ChevronRight, CircleAlert, FlaskConical, Menu, Settings2, SlidersHorizontal, Thermometer, TrendingUp, Zap } from "lucide-react"
+import { ArrowLeft, CalendarDays, ChevronRight, CircleAlert, FlaskConical, Menu, SlidersHorizontal, Thermometer, TrendingUp, Zap } from "lucide-react"
 import { ACCENT, ACCENT_CONTAINER, ACCENT_CONTAINER_ON, focusRing, m3Vars } from "@/components/huis-shared"
 import { EnergyScreen } from "@/components/huis-energy"
 import { ExperimentsScreen } from "@/components/huis-experiments"
@@ -14,7 +14,7 @@ import type { HuisSnapshot } from "@/lib/huis-types"
 
 /**
  * The Heating and energy page, phone first (redesigned 2026-11-29, Material 3 dark): an app bar, one screen at a time and a bottom
- * navigation with four places: Now, Today, Energy and More (Experiments, Week, Plan, Tariffs). It asks /api/huis every 10 seconds.
+ * navigation with four places: Now, Today, Energy and More (Experiments, Week, Plan). It asks /api/huis every 10 seconds.
  * The look comes from theme variables set on the wrapper (m3Vars), so the older tabs inside More follow it without being rewritten.
  */
 
@@ -137,16 +137,6 @@ export function HuisView({ initial }: { initial: HuisSnapshot }) {
                       </button>
                     </li>
                   ))}
-                  <li>
-                    <Link href="/huis/tariffs" className={`flex w-full items-center gap-4 rounded-[20px] bg-card px-4 py-3.5 ${focusRing}`}>
-                      <Settings2 className="size-6 shrink-0 text-muted-foreground" aria-hidden="true" />
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-base text-foreground">Tariffs</span>
-                        <span className="block text-[13px] text-muted-foreground">Electricity, gas and fixed prices</span>
-                      </span>
-                      <ChevronRight className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                    </Link>
-                  </li>
                 </ul>
               ) : null}
               {screen === "more" && sub === "experiments" ? <div className="lg:max-w-3xl"><ExperimentsScreen snapshot={snapshot} refresh={refresh} /></div> : null}
@@ -218,10 +208,6 @@ function Rail({ screen, sub, open, updated }: { screen: Screen; sub: Sub | null;
             </button>
           )
         })}
-        <Link href="/huis/tariffs" className={item(false)}>
-          <Settings2 className="size-5" aria-hidden="true" />
-          Tariffs
-        </Link>
       </nav>
       <p className="px-4 text-xs text-muted-foreground">Updated {new Date(updated).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>
     </aside>
