@@ -71,10 +71,12 @@ export function EnergyScreen({ snapshot }: { snapshot: HuisSnapshot }) {
   const peak = hours.reduce((best, h) => (h.m3 > best.m3 ? h : best), { hour: 0, m3: 0 })
 
   return (
-    <div className="flex flex-col gap-3">
-      <CostHero costs={snapshot.costs} />
+    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4">
+      <div className="lg:col-span-2">
+        <CostHero costs={snapshot.costs} />
+      </div>
 
-      <section className="grid grid-cols-2 gap-2" aria-label="Used today">
+      <section className="grid grid-cols-2 gap-2 lg:col-span-2 lg:gap-4" aria-label="Used today">
         <div className={tile}>
           <p className="text-xs text-muted-foreground">Gas today</p>
           <p className="mt-0.5 text-2xl font-medium text-foreground">{e && e.todayM3 !== null ? e.todayM3.toFixed(1) : "—"} <span className="text-[13px] font-normal text-muted-foreground">m³</span></p>
@@ -85,7 +87,7 @@ export function EnergyScreen({ snapshot }: { snapshot: HuisSnapshot }) {
         </div>
       </section>
       {e && (e.todayM3 === null || e.todayKwh === null) && (hasGas || hasPower) ? (
-        <p className="px-2 text-xs text-muted-foreground">Today's totals need a reading from midnight. The meter has been connected since 29 Nov at 21:16, so full days start on 30 Nov.</p>
+        <p className="px-2 text-xs text-muted-foreground lg:col-span-2">Today's totals need a reading from midnight. The meter has been connected since 29 Nov at 21:16, so full days start on 30 Nov.</p>
       ) : null}
 
       <section className="rounded-[20px] bg-card px-3.5 pb-3 pt-3.5" aria-label="Power, last 6 hours">
@@ -124,7 +126,7 @@ export function EnergyScreen({ snapshot }: { snapshot: HuisSnapshot }) {
         )}
       </section>
 
-      <Link href="/huis/tariffs" className={`flex items-center justify-between rounded-[20px] bg-card px-4 py-3 ${focusRing}`}>
+      <Link href="/huis/tariffs" className={`flex items-center justify-between rounded-[20px] bg-card px-4 py-3 lg:col-span-2 ${focusRing}`}>
         <span className="text-sm font-medium text-foreground">Tariffs</span>
         <span className="flex items-center gap-1.5 text-[13px] font-medium" style={{ color: ACCENT }}>
           <Settings2 className="size-4" aria-hidden="true" />

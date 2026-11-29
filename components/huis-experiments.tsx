@@ -11,7 +11,7 @@ import type { DayStat, Experiment, HuisSnapshot } from "@/lib/huis-types"
  * It says plainly when there are too few nights to call a winner.
  */
 
-const NEEDED = 5
+const NEEDED = 4
 const euro = new Intl.NumberFormat("en-GB", { style: "currency", currency: "EUR" })
 
 const PRESETS: { label: string; name: string; setups: string[] }[] = [
@@ -25,18 +25,27 @@ function cycleEnd(now = new Date()): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-type Result = { id: string; name: string; tagged: number; scored: number; score: number | null; euroPerDd: number | null }
+function previousDay(date: string): string {
+  const d = new Date(`${date}T12:00:00`)
+  d.setDate(d.getDate() - 1)
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+}
+
+type Result = { id: string; name: string; tagged: number; scored: number; settling: number; score: number | null; euroPerDd: number | null }
 
 function resultsOf(exp: Experiment, days: DayStat[], gasPerM3: number | null): { rows: Result[]; useGas: boolean } {
   const useGas = days.some((d) => d.night?.scoreGas != null)
   const rows = exp.setups.map((s) => {
     const dates = Object.entries(exp.tags).filter(([, id]) => id === s.id).map(([date]) => date)
-    const scores = dates
+    // The floor stores heat, so the first night after a switch still carries the old setup: it settles and does not count.
+    // Counts only when the night before had the same setup (a missing tag also means we cannot be sure).
+    const settled = dates.filter((date) => exp.tags[previousDay(date)] === s.id)
+    const scores = settled
       .map((date) => days.find((d) => d.date === date)?.night)
       .map((n) => (n ? (useGas ? n.scoreGas : n.scoreHours) : null))
       .filter((v): v is number => v !== null)
     const score = scores.length ? scores.reduce((a, b) => a + b, 0) / scores.length : null
-    return { id: s.id, name: s.name, tagged: dates.length, scored: scores.length, score, euroPerDd: useGas && score !== null && gasPerM3 !== null ? score * gasPerM3 : null }
+    return { id: s.id, name: s.name, tagged: dates.length, scored: scores.length, settling: dates.length - settled.length, score, euroPerDd: useGas && score !== null && gasPerM3 !== null ? score * gasPerM3 : null }
   })
   return { rows, useGas }
 }
@@ -78,7 +87,8 @@ function Results({ exp, snapshot }: { exp: Experiment; snapshot: HuisSnapshot })
             {r.euroPerDd !== null ? <p className="mt-1 text-sm text-foreground">{euro.format(r.euroPerDd)} / degree-day</p> : null}
             <p className="mt-1 text-xs text-muted-foreground">
               {r.scored} scored night{r.scored === 1 ? "" : "s"}
-              {r.tagged > r.scored ? `, ${r.tagged - r.scored} waiting` : ""}
+              {r.settling > 0 ? `, ${r.settling} settling (skipped)` : ""}
+              {r.tagged - r.settling > r.scored ? `, ${r.tagged - r.settling - r.scored} waiting` : ""}
             </p>
           </div>
         ))}
@@ -135,6 +145,9 @@ function Running({ exp, snapshot, refresh }: { exp: Experiment; snapshot: HuisSn
         </div>
         <p className="mt-2 text-xs text-muted-foreground">Counts for the night that ends at 22:00 on {new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}.{current ? "" : " Nothing chosen yet: untagged nights are ignored."}</p>
         {error ? <p role="alert" className="mt-2 text-sm text-red-300">{error}</p> : null}
+        <p className="mt-3 rounded-2xl bg-secondary px-3 py-2.5 text-xs leading-5 text-muted-foreground">
+          Run it in <b className="font-medium text-foreground">blocks of 3 nights</b>: the same setup 3 nights in a row, then switch at 22:00. The first night after a switch is skipped (the floor still holds the old heat), so each block gives 2 scored nights. {NEEDED} scored nights per setup are needed, that is 2 blocks each.
+        </p>
       </section>
       <Results exp={exp} snapshot={snapshot} />
       <button type="button" disabled={busy} onClick={() => post({ action: "end" })} className={`self-center rounded-full px-4 py-2 text-[13px] text-muted-foreground hover:text-foreground ${focusRing}`}>

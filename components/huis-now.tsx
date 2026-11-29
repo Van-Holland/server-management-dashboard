@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { CircleAlert, Clock3, Minus, Plus } from "lucide-react"
 import { ACCENT, ACCENT_CONTAINER, ACCENT_CONTAINER_ON, ACCENT_ON, focusRing, hero, pad, pill, send, tile } from "@/components/huis-shared"
+import { TodayTab } from "@/components/huis-today"
 import { TEMP_MAX, TEMP_MIN, TEMP_STEP } from "@/lib/huis-config"
 import { AWAY_MODES, type AwayMode, type HeatingState, type HuisSnapshot } from "@/lib/huis-types"
 
@@ -118,12 +119,14 @@ export function NowScreen({ snapshot, refresh, go }: { snapshot: HuisSnapshot; r
   const costToday = snapshot.costs.state === "ok" ? euro.format(snapshot.costs.today.total) : "—"
 
   return (
-    <div className="flex flex-col gap-3">
+    // Phone: one column. Wide screen: controls on the left, the day's curve on the right, as big as it can be.
+    <div className="flex flex-col gap-3 lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
+      <div className="flex flex-col gap-3 lg:col-span-5">
       <section className={hero} aria-label="Heating">
         <div className="flex items-start justify-between">
           <div>
             <p className="text-sm text-muted-foreground">Room</p>
-            <p className="text-[64px] font-normal leading-[68px] tracking-tight text-foreground">{heating.roomTemp !== null ? `${heating.roomTemp.toFixed(1)}°` : "—"}</p>
+            <p className="text-[64px] font-normal leading-[68px] tracking-tight text-foreground lg:text-[88px] lg:leading-[92px]">{heating.roomTemp !== null ? `${heating.roomTemp.toFixed(1)}°` : "—"}</p>
           </div>
           <div className="flex flex-col items-end gap-1.5 pt-1">
             <span className={`inline-flex h-8 items-center rounded-lg border px-3.5 text-sm font-medium ${heating.action === "heating" ? "border-transparent text-[#4B2600]" : "border-[#4A4642] text-foreground"}`} style={heating.action === "heating" ? { background: ACCENT } : undefined}>
@@ -222,7 +225,14 @@ export function NowScreen({ snapshot, refresh, go }: { snapshot: HuisSnapshot; r
         </button>
       </section>
 
-      <MiniDay snapshot={snapshot} go={go} />
+      </div>
+
+      <div className="lg:col-span-7">
+        <MiniDay snapshot={snapshot} go={go} />
+        <section className="hidden rounded-[28px] bg-card p-5 lg:block" aria-label="Today in detail">
+          <TodayTab snapshot={snapshot} />
+        </section>
+      </div>
     </div>
   )
 }
@@ -252,7 +262,7 @@ function MiniDay({ snapshot, go }: { snapshot: HuisSnapshot; go: (s: "today") =>
     return d
   }
   return (
-    <section className="rounded-[20px] bg-card px-3.5 pb-3 pt-3" aria-label="Today at a glance">
+    <section className="rounded-[20px] bg-card px-3.5 pb-3 pt-3 lg:hidden" aria-label="Today at a glance">
       <div className="flex items-baseline justify-between">
         <p className="text-sm font-medium text-foreground">Today</p>
         <button type="button" onClick={() => go("today")} className={`rounded text-[13px] font-medium ${focusRing}`} style={{ color: ACCENT }}>

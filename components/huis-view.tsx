@@ -9,7 +9,7 @@ import { ExperimentsScreen } from "@/components/huis-experiments"
 import { NowScreen } from "@/components/huis-now"
 import { PlanTab } from "@/components/huis-plan"
 import { TestTab } from "@/components/huis-test"
-import { TodayTab } from "@/components/huis-today"
+import { DaysScreen } from "@/components/huis-days"
 import { WeekTab } from "@/components/huis-week"
 import type { HuisSnapshot } from "@/lib/huis-types"
 
@@ -88,25 +88,26 @@ export function HuisView({ initial }: { initial: HuisSnapshot }) {
 
   return (
     // relative + z-10: the page background (stars and glow) sits behind this wrapper instead of showing through the cards.
-    <div style={m3Vars} className="relative z-10 min-h-screen bg-background text-foreground">
-      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col">
-        <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-4">
+    <div style={m3Vars} className="relative z-10 min-h-screen bg-background text-foreground lg:pl-64">
+      <Rail screen={screen} sub={sub} open={open} updated={snapshot.nowIso} />
+      <div className="mx-auto flex min-h-screen w-full max-w-xl flex-col lg:max-w-6xl">
+        <header className="flex h-16 shrink-0 items-center justify-between gap-3 px-4 lg:h-24 lg:px-8">
           <div className="flex min-w-0 items-center gap-1">
             {inSub ? (
-              <button type="button" onClick={() => open("more")} aria-label="Back to More" className={`flex size-10 items-center justify-center rounded-full ${focusRing}`}>
+              <button type="button" onClick={() => open("more")} aria-label="Back to More" className={`flex size-10 items-center justify-center rounded-full lg:hidden ${focusRing}`}>
                 <ArrowLeft className="size-6" aria-hidden="true" />
               </button>
             ) : (
-              <Link href="/" aria-label="Back to the dashboard" className={`flex size-10 items-center justify-center rounded-full ${focusRing}`}>
+              <Link href="/" aria-label="Back to the dashboard" className={`flex size-10 items-center justify-center rounded-full lg:hidden ${focusRing}`}>
                 <ArrowLeft className="size-6" aria-hidden="true" />
               </Link>
             )}
-            <h1 className="truncate text-[22px] font-medium">{title}</h1>
+            <h1 className="truncate text-[22px] font-medium lg:text-[34px] lg:font-normal lg:tracking-tight">{title}</h1>
           </div>
-          <p className="shrink-0 text-xs text-muted-foreground">Updated {new Date(snapshot.nowIso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>
+          <p className="shrink-0 text-xs text-muted-foreground lg:hidden">Updated {new Date(snapshot.nowIso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>
         </header>
 
-        <main className="flex-1 px-4 pb-32">
+        <main className="flex-1 px-4 pb-32 lg:px-8 lg:pb-12">
           {snapshot.source === "demo" ? <p className="mb-3 rounded-2xl bg-secondary px-4 py-2 text-sm text-muted-foreground">Demo data: these numbers are made up.</p> : null}
           {snapshot.source === "unconfigured" || snapshot.source === "error" ? (
             <p role="alert" className="mb-3 flex items-start gap-2 rounded-2xl bg-card px-4 py-3 text-sm text-red-300">
@@ -118,14 +119,10 @@ export function HuisView({ initial }: { initial: HuisSnapshot }) {
           {live ? (
             <>
               {screen === "now" ? <NowScreen snapshot={snapshot} refresh={refresh} go={(s) => open(s)} /> : null}
-              {screen === "today" ? (
-                <section className="rounded-[28px] bg-card p-4" aria-label="Today">
-                  <TodayTab snapshot={snapshot} />
-                </section>
-              ) : null}
+              {screen === "today" ? <DaysScreen snapshot={snapshot} /> : null}
               {screen === "energy" ? <EnergyScreen snapshot={snapshot} /> : null}
               {screen === "more" && !sub ? (
-                <ul className="flex flex-col gap-2">
+                <ul className="flex flex-col gap-2 lg:grid lg:grid-cols-2 lg:gap-3">
                   {MORE_ROWS.map(({ id, label, hint, Icon }) => (
                     <li key={id}>
                       <button type="button" onClick={() => open("more", id)} className={`flex w-full items-center gap-4 rounded-[20px] bg-card px-4 py-3.5 text-left ${focusRing}`}>
@@ -150,22 +147,22 @@ export function HuisView({ initial }: { initial: HuisSnapshot }) {
                   </li>
                 </ul>
               ) : null}
-              {screen === "more" && sub === "experiments" ? <ExperimentsScreen snapshot={snapshot} refresh={refresh} /> : null}
+              {screen === "more" && sub === "experiments" ? <div className="lg:max-w-3xl"><ExperimentsScreen snapshot={snapshot} refresh={refresh} /></div> : null}
               {screen === "more" && sub === "week" ? (
-                <section className="rounded-[28px] bg-card p-4"><WeekTab days={snapshot.days} /></section>
+                <section className="rounded-[28px] bg-card p-4 lg:max-w-3xl lg:p-6"><WeekTab days={snapshot.days} /></section>
               ) : null}
               {screen === "more" && sub === "test" ? (
-                <section className="rounded-[28px] bg-card p-4"><TestTab plan={snapshot.plan} days={snapshot.days} refresh={refresh} /></section>
+                <section className="rounded-[28px] bg-card p-4 lg:max-w-3xl lg:p-6"><TestTab plan={snapshot.plan} days={snapshot.days} refresh={refresh} /></section>
               ) : null}
               {screen === "more" && sub === "plan" ? (
-                <section className="rounded-[28px] bg-card p-4"><PlanTab plan={snapshot.plan} refresh={refresh} /></section>
+                <section className="rounded-[28px] bg-card p-4 lg:max-w-3xl lg:p-6"><PlanTab plan={snapshot.plan} refresh={refresh} /></section>
               ) : null}
             </>
           ) : null}
         </main>
       </div>
 
-      <nav aria-label="Heating and energy" className="fixed inset-x-0 bottom-0 z-30 bg-card pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Heating and energy" className="fixed inset-x-0 bottom-0 z-30 bg-card pb-[env(safe-area-inset-bottom)] lg:hidden">
         <ul className="mx-auto flex h-20 max-w-xl items-start justify-around pt-3">
           {NAV.map(({ id, label, Icon }) => {
             const active = screen === id
@@ -185,5 +182,49 @@ export function HuisView({ initial }: { initial: HuisSnapshot }) {
         </ul>
       </nav>
     </div>
+  )
+}
+
+/**
+ * The navigation on wide screens (2026-11-29): a left rail that lists every screen, including the ones that hide under More on a phone.
+ * Same destinations, same accent for the active one; the rail also holds the way back to the dashboard and when the numbers were read.
+ */
+function Rail({ screen, sub, open, updated }: { screen: Screen; sub: Sub | null; open: (s: Screen, sub?: Sub | null) => void; updated: string }) {
+  const item = (active: boolean) => `flex h-12 w-full items-center gap-3 rounded-full px-4 text-left text-sm transition-colors ${focusRing} ${active ? "font-medium" : "text-foreground hover:bg-secondary"}`
+  const activeStyle = (active: boolean) => (active ? { background: ACCENT_CONTAINER, color: ACCENT_CONTAINER_ON } : undefined)
+  return (
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col bg-card px-3 py-5 lg:flex" aria-label="Heating and energy">
+      <Link href="/" className={`mb-6 flex h-10 items-center gap-2 rounded-full px-3 text-[13px] text-muted-foreground hover:text-foreground ${focusRing}`}>
+        <ArrowLeft className="size-4" aria-hidden="true" />
+        Dashboard
+      </Link>
+      <p className="mb-3 px-4 text-xl font-medium tracking-tight text-foreground">Heating</p>
+      <nav className="flex flex-1 flex-col gap-1">
+        {NAV.filter((n) => n.id !== "more").map(({ id, label, Icon }) => {
+          const active = screen === id
+          return (
+            <button key={id} type="button" onClick={() => open(id)} aria-current={active ? "page" : undefined} className={item(active)} style={activeStyle(active)}>
+              <Icon className="size-5" aria-hidden="true" />
+              {label}
+            </button>
+          )
+        })}
+        <div className="my-3 h-px bg-border" role="separator" />
+        {MORE_ROWS.map(({ id, label, Icon }) => {
+          const active = screen === "more" && sub === id
+          return (
+            <button key={id} type="button" onClick={() => open("more", id)} aria-current={active ? "page" : undefined} className={item(active)} style={activeStyle(active)}>
+              <Icon className="size-5" aria-hidden="true" />
+              {label}
+            </button>
+          )
+        })}
+        <Link href="/huis/tariffs" className={item(false)}>
+          <Settings2 className="size-5" aria-hidden="true" />
+          Tariffs
+        </Link>
+      </nav>
+      <p className="px-4 text-xs text-muted-foreground">Updated {new Date(updated).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}</p>
+    </aside>
   )
 }

@@ -1,6 +1,6 @@
 "use client"
 
-import { useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { BOILER, clock, FAINT, hoursText, OUTSIDE, pad } from "@/components/huis-shared"
 import { SCHEDULE_POINTS, SCHEDULE_START_TARGET } from "@/lib/huis-config"
 import type { DayDetail, DayStat, HuisSnapshot } from "@/lib/huis-types"
@@ -10,11 +10,8 @@ import type { DayDetail, DayStat, HuisSnapshot } from "@/lib/huis-types"
  * and a strip showing when the boiler fired. Point at it (or touch it) to read the exact numbers for that minute.
  */
 
-const W = 380
 const LEFT = 34
 const RIGHT = 10
-const span = W - LEFT - RIGHT
-const x = (min: number) => LEFT + (min / 1440) * span
 
 function targetAt(day: DayDetail, min: number): number | null {
   let t: number | null = null
@@ -42,7 +39,7 @@ function outsideAt(day: DayDetail, min: number): number | null {
 }
 const onAt = (day: DayDetail, min: number) => day.boiler.some((b) => min >= b.from && min <= b.to)
 
-function path(points: { min: number; v: number | null }[], y: (v: number) => number, stepped = false): string {
+function path(points: { min: number; v: number | null }[], y: (v: number) => number, x: (min: number) => number, stepped = false): string {
   let d = ""
   let prev: number | null = null
   for (const p of points) {
@@ -56,16 +53,29 @@ function path(points: { min: number; v: number | null }[], y: (v: number) => num
   return d
 }
 
-export function TodayTab({ snapshot }: { snapshot: HuisSnapshot }) {
-  const { day, yesterday, days, outsideNow } = snapshot
+/** `past`: the snapshot holds a finished day (built by the Days screen); nothing is "now" about it. */
+export function TodayTab({ snapshot, past = false }: { snapshot: HuisSnapshot; past?: boolean }) {
+  const { day, yesterday, days } = snapshot
+  const outsideNow = snapshot.outsideNow ?? (day.outside.length ? day.outside[day.outside.length - 1].t : null)
   const svgRef = useRef<SVGSVGElement>(null)
   const [hover, setHover] = useState<number | null>(null)
+  // The chart is drawn at the width it is shown at, so its text stays the same size on a phone and on a wide screen.
+  const [W, setW] = useState(380)
+  useEffect(() => {
+    const el = svgRef.current
+    if (!el) return
+    const watch = new ResizeObserver(([entry]) => setW(Math.max(300, Math.min(900, Math.round(entry.contentRect.width)))))
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [])
+  const span = W - LEFT - RIGHT
+  const x = (min: number) => LEFT + (min / 1440) * span
 
   const temps = [...day.points.map((p) => p.room), ...day.outside.map((p) => p.t), ...(yesterday?.points.map((p) => p.room) ?? [])].filter((v): v is number => v !== null)
   const lo = Math.floor(Math.min(14, ...temps) - 1)
   const hi = Math.ceil(Math.max(22, ...temps) + 1)
   const top = 14
-  const chartH = 170
+  const chartH = Math.round(Math.max(150, Math.min(280, W * 0.34)))
   const y = (t: number) => top + (1 - (t - lo) / (hi - lo)) * chartH
   const stripY = top + chartH + 14
   const bottom = stripY + 38
@@ -74,12 +84,13 @@ export function TodayTab({ snapshot }: { snapshot: HuisSnapshot }) {
   const programPath = path(
     [{ min: 0, v: SCHEDULE_START_TARGET }, ...SCHEDULE_POINTS.map((p) => ({ min: p.at, v: p.target })), { min: 1440, v: SCHEDULE_POINTS[SCHEDULE_POINTS.length - 1].target }],
     y,
+    x,
     true,
   )
-  const roomPath = path(day.points.map((p) => ({ min: p.min, v: p.room })), y)
-  const targetPath = path(day.points.map((p) => ({ min: p.min, v: p.target })), y, true)
-  const outsidePath = path([...day.outside.map((p) => ({ min: p.min, v: p.t })), ...(day.outside.length ? [{ min: day.nowMin, v: day.outside[day.outside.length - 1].t }] : [])], y, true)
-  const yPath = yesterday ? path(yesterday.points.map((p) => ({ min: p.min, v: p.room })), y) : ""
+  const roomPath = path(day.points.map((p) => ({ min: p.min, v: p.room })), y, x)
+  const targetPath = path(day.points.map((p) => ({ min: p.min, v: p.target })), y, x, true)
+  const outsidePath = path([...day.outside.map((p) => ({ min: p.min, v: p.t })), ...(day.outside.length ? [{ min: day.nowMin, v: day.outside[day.outside.length - 1].t }] : [])], y, x, true)
+  const yPath = yesterday ? path(yesterday.points.map((p) => ({ min: p.min, v: p.room })), y, x) : ""
 
   function move(event: { clientX: number }) {
     const box = svgRef.current?.getBoundingClientRect()
@@ -93,14 +104,14 @@ export function TodayTab({ snapshot }: { snapshot: HuisSnapshot }) {
   const yest = days[days.length - 2]
   const read = hover !== null && hover <= day.nowMin ? hover : null
   const roomNow = roomAt(day, day.nowMin)
-  const warm = [...days].reverse().find((d) => d.warmupMin != null)
+  const warm = past ? (today?.warmupMin != null ? today : undefined) : [...days].reverse().find((d) => d.warmupMin != null)
 
   return (
     <div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Chip label="Room" value={roomNow !== null ? `${roomNow.toFixed(1)}°` : "—"} />
+        <Chip label={past ? "Room at the end" : "Room"} value={roomNow !== null ? `${roomNow.toFixed(1)}°` : "—"} />
         <Chip label="Outside" value={outsideNow !== null ? `${outsideNow.toFixed(1)}°` : "—"} note={outsideNow === null ? "no data yet" : undefined} />
-        <Chip label="Boiler today" value={today ? hoursText(today.boilerMin) : "—"} note={today && yest ? `yesterday ${hoursText(yest.boilerMin)} in total` : undefined} />
+        <Chip label={past ? "Boiler" : "Boiler today"} value={today ? hoursText(today.boilerMin) : "—"} note={today && yest ? `${past ? "day before" : "yesterday"} ${hoursText(yest.boilerMin)} in total` : undefined} />
         <Chip
           label="Morning warm-up"
           value={warm?.warmupMin != null ? hoursText(warm.warmupMin) : "—"}
@@ -159,22 +170,22 @@ export function TodayTab({ snapshot }: { snapshot: HuisSnapshot }) {
         <Key color={FAINT} label="Yesterday's room" />
         <Key color={BOILER} label="Boiler on" box />
       </ul>
-      <Compare today={today} yesterday={yest} />
+      <Compare today={today} yesterday={yest} past={past} />
     </div>
   )
 }
 
-function Compare({ today, yesterday }: { today?: DayStat; yesterday?: DayStat }) {
+function Compare({ today, yesterday, past }: { today?: DayStat; yesterday?: DayStat; past: boolean }) {
   if (!today || !yesterday) return null
-  // Compare the same time of day: yesterday's boiler minutes up to the hour it is now.
-  const hour = new Date().getHours()
+  // Compare the same time of day: yesterday's boiler minutes up to the hour it is now (a finished day: all 24 hours).
+  const hour = past ? 23 : new Date().getHours()
   const same = yesterday.hourMin.slice(0, hour + 1).reduce((s, m) => s + m, 0)
   const diff = today.boilerMin - same
   return (
     <p className="mt-3 text-sm text-muted-foreground">
-      Same time yesterday the boiler had run {hoursText(same)}; today {hoursText(today.boilerMin)}
+      {past ? "The day before the boiler ran" : "Same time yesterday the boiler had run"} {hoursText(same)}; {past ? "this day" : "today"} {hoursText(today.boilerMin)}
       {diff === 0 ? "." : diff > 0 ? `, ${Math.abs(diff)} min more.` : `, ${Math.abs(diff)} min less.`}
-      {today.outsideAvg !== null && yesterday.outsideAvg !== null ? ` Outside averages ${today.outsideAvg.toFixed(1)}° today and ${yesterday.outsideAvg.toFixed(1)}° yesterday.` : ""}
+      {today.outsideAvg !== null && yesterday.outsideAvg !== null ? ` Outside averages ${today.outsideAvg.toFixed(1)}° ${past ? "this day" : "today"} and ${yesterday.outsideAvg.toFixed(1)}° ${past ? "the day before" : "yesterday"}.` : ""}
     </p>
   )
 }

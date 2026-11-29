@@ -243,7 +243,7 @@ export function buildDetail(rows: Row[], weather: Sample[], day: Date, now: numb
 const dir = () => process.env.HUIS_DATA_DIR ?? (process.env.NODE_ENV === "production" ? "/huis-data" : path.join(process.cwd(), ".huis-data"))
 const file = () => path.join(dir(), "days.json")
 
-async function readStored(): Promise<DayStat[]> {
+export async function readStored(): Promise<DayStat[]> {
   try {
     const parsed = JSON.parse(await readFile(file(), "utf8"))
     return Array.isArray(parsed?.days) ? (parsed.days as DayStat[]) : []
@@ -260,6 +260,41 @@ async function writeStored(days: DayStat[]): Promise<void> {
     await rename(tmp, file())
   } catch {
     // Not being able to save is not worth breaking the page for.
+  }
+}
+
+// ---------- the stored day details (added 2026-11-29) ----------
+// Home Assistant keeps about 10 days. Every finished day is also saved here as one small file (the chart's points), so the Today
+// screen can go back as far as the dashboard has been running. Never overwritten, never deleted.
+
+const DATE = /^\d{4}-\d{2}-\d{2}$/
+const detailFile = (date: string) => path.join(dir(), "days", `${date}.json`)
+
+async function storeDetail(date: string, detail: DayDetail): Promise<void> {
+  if (!DATE.test(date)) return
+  try {
+    await readFile(detailFile(date), "utf8")
+    return // already saved
+  } catch {
+    // not saved yet
+  }
+  try {
+    await mkdir(path.join(dir(), "days"), { recursive: true })
+    const tmp = `${detailFile(date)}.tmp`
+    await writeFile(tmp, JSON.stringify(detail))
+    await rename(tmp, detailFile(date))
+  } catch {
+    // Not being able to save is not worth breaking the page for.
+  }
+}
+
+export async function readDayDetail(date: string): Promise<DayDetail | null> {
+  if (!DATE.test(date)) return null
+  try {
+    const parsed = JSON.parse(await readFile(detailFile(date), "utf8")) as DayDetail
+    return Array.isArray(parsed?.points) && Array.isArray(parsed?.boiler) && Array.isArray(parsed?.outside) ? parsed : null
+  } catch {
+    return null
   }
 }
 
@@ -314,6 +349,8 @@ export async function loadHistory(now: Date, gasEntity?: string): Promise<Histor
     }
     if (day.getTime() - 2 * HOUR < coverage) stat.night = null
     fresh.push(stat)
+    // A finished day that was recorded from its first minute: keep its chart points for good.
+    if (!stat.partial && day.getTime() >= coverage - 15 * 60_000) await storeDetail(stat.date, buildDetail(rows, weather, day, t))
   }
   const stored = await readStored()
   const days = mergeDays(stored, fresh)
