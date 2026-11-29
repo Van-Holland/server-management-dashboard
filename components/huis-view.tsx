@@ -2,28 +2,27 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
-import { ArrowLeft, CalendarDays, ChevronRight, CircleAlert, FlaskConical, Menu, Moon, Settings2, SlidersHorizontal, Thermometer, TrendingUp, Zap } from "lucide-react"
+import { ArrowLeft, CalendarDays, ChevronRight, CircleAlert, FlaskConical, Menu, Settings2, SlidersHorizontal, Thermometer, TrendingUp, Zap } from "lucide-react"
 import { ACCENT, ACCENT_CONTAINER, ACCENT_CONTAINER_ON, focusRing, m3Vars } from "@/components/huis-shared"
 import { EnergyScreen } from "@/components/huis-energy"
 import { ExperimentsScreen } from "@/components/huis-experiments"
 import { NowScreen } from "@/components/huis-now"
 import { PlanTab } from "@/components/huis-plan"
-import { TestTab } from "@/components/huis-test"
 import { DaysScreen } from "@/components/huis-days"
 import { WeekTab } from "@/components/huis-week"
 import type { HuisSnapshot } from "@/lib/huis-types"
 
 /**
  * The Heating and energy page, phone first (redesigned 2026-11-29, Material 3 dark): an app bar, one screen at a time and a bottom
- * navigation with four places: Now, Today, Energy and More (Experiments, Week, Night test, Plan, Tariffs). It asks /api/huis every 10 seconds.
+ * navigation with four places: Now, Today, Energy and More (Experiments, Week, Plan, Tariffs). It asks /api/huis every 10 seconds.
  * The look comes from theme variables set on the wrapper (m3Vars), so the older tabs inside More follow it without being rewritten.
  */
 
 type Screen = "now" | "today" | "energy" | "more"
-type Sub = "experiments" | "week" | "test" | "plan"
+type Sub = "experiments" | "week" | "plan"
 const SCREENS: Screen[] = ["now", "today", "energy", "more"]
-const SUBS: Sub[] = ["experiments", "week", "test", "plan"]
-const TITLES: Record<Screen | Sub, string> = { now: "Heating", today: "Today", energy: "Energy", more: "More", experiments: "Experiments", week: "Week", test: "Night test", plan: "Plan" }
+const SUBS: Sub[] = ["experiments", "week", "plan"]
+const TITLES: Record<Screen | Sub, string> = { now: "Heating", today: "Today", energy: "Energy", more: "More", experiments: "Experiments", week: "Week", plan: "Plan" }
 
 const NAV: { id: Screen; label: string; Icon: typeof Thermometer }[] = [
   { id: "now", label: "Now", Icon: Thermometer },
@@ -35,7 +34,6 @@ const NAV: { id: Screen; label: string; Icon: typeof Thermometer }[] = [
 const MORE_ROWS: { id: Sub; label: string; hint: string; Icon: typeof Thermometer }[] = [
   { id: "experiments", label: "Experiments", hint: "Compare setups on gas and cost", Icon: FlaskConical },
   { id: "week", label: "Week", hint: "Boiler time and score per day", Icon: CalendarDays },
-  { id: "test", label: "Night test", hint: "Rotating night temperatures", Icon: Moon },
   { id: "plan", label: "Plan", hint: "Day and night temperatures", Icon: SlidersHorizontal },
 ]
 
@@ -69,6 +67,10 @@ export function HuisView({ initial }: { initial: HuisSnapshot }) {
         setScreen("more")
         setSub(hash as Sub)
       } else if (hash === "gas") setScreen("energy") // the old Gas and cost tab
+      else if (hash === "test") {
+        setScreen("more") // the old Night test tab: its job moved to Experiments
+        setSub("experiments")
+      }
     }
     apply()
     window.addEventListener("hashchange", apply)
@@ -150,9 +152,6 @@ export function HuisView({ initial }: { initial: HuisSnapshot }) {
               {screen === "more" && sub === "experiments" ? <div className="lg:max-w-3xl"><ExperimentsScreen snapshot={snapshot} refresh={refresh} /></div> : null}
               {screen === "more" && sub === "week" ? (
                 <section className="rounded-[28px] bg-card p-4 lg:max-w-3xl lg:p-6"><WeekTab days={snapshot.days} /></section>
-              ) : null}
-              {screen === "more" && sub === "test" ? (
-                <section className="rounded-[28px] bg-card p-4 lg:max-w-3xl lg:p-6"><TestTab plan={snapshot.plan} days={snapshot.days} refresh={refresh} /></section>
               ) : null}
               {screen === "more" && sub === "plan" ? (
                 <section className="rounded-[28px] bg-card p-4 lg:max-w-3xl lg:p-6"><PlanTab plan={snapshot.plan} refresh={refresh} /></section>
