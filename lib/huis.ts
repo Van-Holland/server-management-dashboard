@@ -4,6 +4,7 @@ import { dayKey } from "@/lib/huis-history"
 import { loadHistory } from "@/lib/huis-history"
 import { applyPlan, emptyPlan, parsePlan, type PlanChange } from "@/lib/huis-plan"
 import { activePeriod, readTariffs } from "@/lib/tariffs"
+import { demoExperiments, readExperiments } from "@/lib/experiments"
 import {
   AWAY_MODES,
   type AwayMode,
@@ -60,6 +61,8 @@ function parseHeating(states: HaState[]): HeatingState | null {
   const mode = states.find((s) => s.entity_id === HEATING.awayMode)?.state
   const until = states.find((s) => s.entity_id === HEATING.awayUntil)?.state
   const action = a.hvac_action
+  const nextAtRaw = states.find((s) => s.entity_id === HEATING.nextSetpointTime)?.state
+  const nextAt = typeof nextAtRaw === "string" && !Number.isNaN(Date.parse(nextAtRaw)) ? new Date(nextAtRaw).toISOString() : null
   return {
     roomTemp: num(a.current_temperature),
     target: num(a.temperature),
@@ -68,6 +71,9 @@ function parseHeating(states: HaState[]): HeatingState | null {
     action: action === "heating" || action === "idle" || action === "off" ? action : "unknown",
     awayMode: AWAY_MODES.find((m) => m === mode) ?? null,
     awayUntil: typeof until === "string" && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(until) ? until : null,
+    scheduleTarget: num(states.find((s) => s.entity_id === HEATING.scheduleSetpoint)?.state),
+    nextTarget: num(states.find((s) => s.entity_id === HEATING.nextSetpoint)?.state),
+    nextAt,
   }
 }
 
@@ -272,6 +278,9 @@ async function demoSnapshot(now: Date): Promise<HuisSnapshot> {
     action: target === null ? "off" : room < target - 0.15 ? "heating" : "idle",
     awayMode: demo.away,
     awayUntil: demo.until,
+    scheduleTarget: scheduledTarget(nowMin),
+    nextTarget: 16,
+    nextAt: new Date(now.getFullYear(), now.getMonth(), now.getDate(), 22, 0).toISOString(),
   }
   const hour = now.getHours()
   const gasHours = Array.from({ length: hour + 1 }, (_, h) => ({ hour: h, m3: round(h >= 5 && h < 17 ? 0.25 + 0.2 * Math.abs(Math.sin(h)) : 0.04, 2) }))
@@ -305,6 +314,8 @@ async function demoSnapshot(now: Date): Promise<HuisSnapshot> {
     plan: demo.plan,
     energy,
     costs,
+    experiments: demoExperiments(),
+    gasPerM3: period?.gasPerM3 ?? null,
   }
 }
 
@@ -316,16 +327,18 @@ export async function getHuisSnapshot(): Promise<HuisSnapshot> {
   const empty: DayDetail = { points: [], boiler: [], outside: [], nowMin: minuteOfDay(now) }
   const bare = { yesterday: null, days: [] as DayStat[], outsideNow: null, plan: emptyPlan }
   if (!haConfigured()) {
-    return { source: "unconfigured", message: "Home Assistant is not connected yet: HA_URL and HA_TOKEN are missing from the server's .env.", nowIso: now.toISOString(), heating: null, day: empty, ...bare, energy: null, costs: { state: "no-tariff" } }
+    return { source: "unconfigured", message: "Home Assistant is not connected yet: HA_URL and HA_TOKEN are missing from the server's .env.", nowIso: now.toISOString(), heating: null, day: empty, ...bare, energy: null, costs: { state: "no-tariff" }, experiments: [], gasPerM3: null }
   }
   try {
     const states = await getStates()
     const heating = parseHeating(states)
     // The history and the energy numbers ask Home Assistant different questions, so they run side by side.
     const built = await buildEnergy(states, now)
-    const [history, costs] = await Promise.all([
+    const [history, costs, experiments, tariffs] = await Promise.all([
       loadHistory(now, built.ids.gas).catch(() => null),
       buildCosts(now, built.energy, built.ids, built.kwhNow, built.m3Now),
+      readExperiments(),
+      readTariffs(),
     ])
     return {
       source: "live",
@@ -338,9 +351,11 @@ export async function getHuisSnapshot(): Promise<HuisSnapshot> {
       plan: parsePlan(states),
       energy: built.energy,
       costs,
+      experiments,
+      gasPerM3: activePeriod(tariffs, localDay(now))?.gasPerM3 ?? null,
     }
   } catch (error) {
-    return { source: "error", message: error instanceof Error ? error.message : "Home Assistant could not be reached.", nowIso: now.toISOString(), heating: null, day: empty, ...bare, energy: null, costs: { state: "no-tariff" } }
+    return { source: "error", message: error instanceof Error ? error.message : "Home Assistant could not be reached.", nowIso: now.toISOString(), heating: null, day: empty, ...bare, energy: null, costs: { state: "no-tariff" }, experiments: [], gasPerM3: null }
   }
 }
 
@@ -387,6 +402,17 @@ export async function setTemperature(temperature: number): Promise<void> {
     return
   }
   await callService("climate", "set_temperature", { entity_id: HEATING.climate, temperature })
+}
+
+/** Hands the thermostat back to its clock program (drops a hand-set number). */
+export async function backToProgram(): Promise<void> {
+  if (demoMode()) {
+    const d = demoState()
+    d.target = null
+    d.hvac = "auto"
+    return
+  }
+  await callService("climate", "set_preset_mode", { entity_id: HEATING.climate, preset_mode: "clock_program_1" })
 }
 
 export async function setPlan(change: PlanChange): Promise<void> {

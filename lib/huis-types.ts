@@ -18,6 +18,11 @@ export type HeatingState = {
   awayMode: AwayMode | null
   /** Local time, "YYYY-MM-DD HH:MM:SS", or null when no return time is set. */
   awayUntil: string | null
+  /** What the Remeha program asks for right now (the program's own value), null when Home Assistant does not know. */
+  scheduleTarget: number | null
+  /** The next program switch: its value and when it happens (ISO time), null when unknown. */
+  nextTarget: number | null
+  nextAt: string | null
 }
 
 export type DayPoint = { min: number; room: number | null; target: number | null }
@@ -92,6 +97,23 @@ export type CostState =
   | { state: "no-tariff" }
   | { state: "no-data" }
 
+/** One way of running the house during an experiment, for example "Floor only". */
+export type ExperimentSetup = { id: string; name: string }
+
+/**
+ * An experiment compares setups (added 2026-11-29). The valves and radiators are turned by hand, so Matthijs tags every night cycle
+ * with the setup that ran; the score comes from the gas used per degree-day over that cycle (22:00 to 22:00).
+ */
+export type Experiment = {
+  id: string
+  name: string
+  setups: ExperimentSetup[]
+  startedAt: string
+  endedAt: string | null
+  /** Night cycle end date ("YYYY-MM-DD", the evening the cycle closes at 22:00) to the id of the setup that ran. */
+  tags: Record<string, string>
+}
+
 export type HuisSnapshot = {
   source: "live" | "demo" | "unconfigured" | "error"
   message?: string
@@ -105,6 +127,9 @@ export type HuisSnapshot = {
   plan: PlanState
   energy: EnergyState | null
   costs: CostState
+  experiments: Experiment[]
+  /** The gas price per m3 that counts today, for turning m3 into euros. */
+  gasPerM3: number | null
 }
 
 /**

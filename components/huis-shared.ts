@@ -26,3 +26,28 @@ export async function send(url: string, method: string, body: unknown): Promise<
 export function shortDate(date: string, weekday = true) {
   return new Date(`${date}T12:00:00`).toLocaleDateString("en-GB", weekday ? { weekday: "short", day: "numeric", month: "short" } : { day: "numeric", month: "short" })
 }
+
+/**
+ * Material 3 look for the Heating page (2026-11-29): dark, tonal surfaces, one orange accent. The page wrapper sets these theme variables
+ * for everything inside it, so the older tabs (Week, Night test, Plan) pick the look up without being rewritten.
+ */
+export const m3Vars = {
+  "--background": "#141311",
+  "--card": "#1E1C1A",
+  "--card-foreground": "#E8E1DC",
+  "--foreground": "#E8E1DC",
+  "--secondary": "#2C2A27",
+  "--secondary-foreground": "#E8E1DC",
+  "--muted-foreground": "#CEC5BE",
+  "--border": "#3A3733",
+  "--usage-high": "#FFB68A",
+  "--ring": "#FFB68A",
+} as Record<string, string>
+
+export const ACCENT = "#FFB68A"
+export const ACCENT_ON = "#4B2600"
+export const ACCENT_CONTAINER = "#5A3217"
+export const ACCENT_CONTAINER_ON = "#FFDCC6"
+export const tile = "rounded-[20px] bg-card px-3.5 py-3"
+export const hero = "rounded-[28px] bg-card p-5"
+export const pill = "inline-flex h-10 items-center justify-center rounded-full px-5 text-sm font-medium transition-opacity hover:opacity-90 disabled:opacity-50"

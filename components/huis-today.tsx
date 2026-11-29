@@ -10,7 +10,7 @@ import type { DayDetail, DayStat, HuisSnapshot } from "@/lib/huis-types"
  * and a strip showing when the boiler fired. Point at it (or touch it) to read the exact numbers for that minute.
  */
 
-const W = 640
+const W = 380
 const LEFT = 34
 const RIGHT = 10
 const span = W - LEFT - RIGHT
@@ -65,7 +65,7 @@ export function TodayTab({ snapshot }: { snapshot: HuisSnapshot }) {
   const lo = Math.floor(Math.min(14, ...temps) - 1)
   const hi = Math.ceil(Math.max(22, ...temps) + 1)
   const top = 14
-  const chartH = 140
+  const chartH = 170
   const y = (t: number) => top + (1 - (t - lo) / (hi - lo)) * chartH
   const stripY = top + chartH + 14
   const bottom = stripY + 38
